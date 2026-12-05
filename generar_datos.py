@@ -108,7 +108,6 @@ def destino_para(origen, rr):
 
 
 def main():
-    os.chdir(os.path.dirname(os.path.abspath(__file__)))
     t0 = time.time()
     shutil.rmtree(SALIDA, ignore_errors=True)
     for sub in ("operativa", "sensores", "logs", "aemet"):
@@ -268,7 +267,7 @@ def main():
 
     # ------------------------------------------------------------ sensores: 100 dispositivos × 5.760 lecturas
     inicio = datetime.combine(DIA_SENSORES, datetime.min.time())
-    n_lect = 0
+    n_lect = [0]                                   # lista de un elemento: la función emitir la modifica sin nonlocal
     fin_dia = inicio + timedelta(seconds=PASO * 5759)
     ultimos5 = fin_dia - timedelta(minutes=5)
     # anomalías inyectadas: (dispositivo, momento de inicio, tipo)
@@ -310,13 +309,14 @@ def main():
     ruta = f"{SALIDA}/sensores/lecturas_{DIA_SENSORES.isoformat()}.jsonl"
     with open(ruta, "w", encoding="utf-8") as f:
         def emitir(doc):
-            nonlocal n_lect
-            linea = json.dumps(doc, ensure_ascii=False, separators=(",", ":"))
-            f.write(linea + "\n")
-            n_lect += 1
+            json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+            f.write("\n")
+            n_lect[0] += 1
             r = R.random()
             if r < 0.004:                                   # reintento del dispositivo: la misma lectura dos veces
-                f.write(linea + "\n"); n_lect += 1
+                json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+                f.write("\n")
+                n_lect[0] += 1
 
         for cam, _, mod, _, _ in camiones:
             sensor = f"S-{cam}"
@@ -343,7 +343,7 @@ def main():
                 if activo:
                     lo_, hi_, obj = RANGO[activo[4]]
                     temp += (obj - temp) * 0.08 + R.gauss(0, 0.08)
-                    puerta = "abierta" if (not en_ruta and (abs((ts - activo[0]).total_seconds()) < 180 or abs((ts - activo[1]).total_seconds()) < 180)) else "cerrada"
+                    puerta = "abierta" if (not en_ruta and (-180 < (ts - activo[0]).total_seconds() < 180 or -180 < (ts - activo[1]).total_seconds() < 180)) else "cerrada"
                     if puerta == "abierta":
                         temp += 0.12
                     motor = "en_marcha" if vel > 0 else "ralenti"
@@ -401,7 +401,7 @@ def main():
             emitir({"sensor_id": "S-CAM-099", "tipo_dispositivo": "camion", "id_camion": "CAM-099", "ts": ts.strftime("%Y-%m-%dT%H:%M:%S"),
                     "temp_int_c": round(R.gauss(5, 0.3), 2), "humedad_pct": 80.0, "puerta": "cerrada", "motor": "en_marcha",
                     "velocidad_kmh": 70.0, "lat": 40.0, "lon": -3.7, "combustible_l": 0.11, "fw": "2.3"})
-    resumen["lecturas"] = n_lect
+    resumen["lecturas"] = n_lect[0]
 
     # ------------------------------------------------------------ logs de la aplicación: 30 días, ~10.000 eventos/día
     rutas_env = {}
@@ -455,7 +455,8 @@ def main():
                     for kk in ("tipo_carga", "peso_kg", "precio_ofrecido", "importe", "elemento"):
                         if kk in datos:
                             doc[kk] = datos[kk]
-                    f.write(json.dumps(doc, ensure_ascii=False, separators=(",", ":")) + "\n")
+                    json.dump(doc, f, ensure_ascii=False, separators=(",", ":"))
+                    f.write("\n")
                     n_log += 1
     resumen["eventos_app"] = n_log
 
@@ -467,8 +468,7 @@ def main():
     print(f"  {'TOTAL':22} {total:>9,} filas")
     for raiz, _, ficheros in sorted(os.walk(SALIDA)):
         for fi in sorted(ficheros):
-            print(f"  {os.path.join(raiz, fi).replace(os.sep, '/'):55} {os.path.getsize(os.path.join(raiz, fi)) / 1e6:8.1f} MB")
+            print(f"  {f'{raiz}/{fi}'.replace(os.sep, '/'):55} {os.path.getsize(f'{raiz}/{fi}') / 1e6:8.1f} MB")
 
 
-if __name__ == "__main__":
-    main()
+main()
