@@ -1,9 +1,9 @@
-# ColdTrack · plataforma de datos de la cadena de frío
+# ColdTrack: plataforma de datos de la cadena de frío
 
-Proyecto final (AE03) de **Base de Datos y Big Data** (UIE, curso 2026-27) · Grupo 6.
+Proyecto final (AE03) de Base de Datos y Big Data - Grupo 6.
 
 ColdTrack es una empresa (supuesta) de transporte y almacenamiento refrigerado con 1.500 camiones y 500 cámaras
-monitorizados por sensores IoT. Este repositorio contiene el **prototipo** del lago de datos (bronze → silver → gold)
+monitorizados por sensores IoT. Este repositorio contiene el prototipo del lago de datos (bronze, silver y gold)
 que responde a las cinco preguntas de negocio de la memoria, y los scripts del modelo relacional (PostgreSQL en Neon)
 y del modelo de documentos (MongoDB Atlas).
 
@@ -33,7 +33,7 @@ Los datos y el lago no se suben al repositorio: se regeneran con los dos comando
 | Fichero | Qué hace |
 |---|---|
 | `generar_datos.py` | Genera los datos sintéticos con semilla fija: 578.000 lecturas de sensores (100 dispositivos × 24 h), 90 días de operativa (envíos, reservas, facturas), 300.000 eventos de la app y la temperatura exterior de 50 zonas. Incluye suciedad a propósito |
-| `prototipo.py` | Bronze (copia sin tocar con fecha de carga), silver (esquema declarado, 6 reglas de calidad, rechazos con motivo; Delta Lake y Parquet), gold (una tabla por pregunta), catálogo DuckDB y respuesta a P1-P5 |
+| `prototipo.py` | Bronze (copia sin tocar con fecha de carga), silver (esquema declarado, 6 reglas de calidad, rechazos con motivo; Delta Lake y Parquet), gold (una tabla por pregunta), catálogo DuckDB y respuesta de P1 a P5 |
 | `sql/01_ddl_neon.sql` | Modelo relacional en 3FN para PostgreSQL (Neon): claves, CHECK, UNIQUE y un disparador que impide reservas solapadas del mismo camión o cámara. Se crea en el esquema personal de cada alumno (`SET search_path TO pablo_perez;`, cámbialo por el tuyo) |
 | `sql/generar_carga_neon.py` | Convierte la operativa generada en `sql/02_carga_neon.sql` (INSERT por lotes) |
 | `sql/03_consultas_neon.sql` | Las dos consultas de la sección 2.4 (P1 y P2) y la prueba de la regla de no solapamiento |
@@ -66,4 +66,4 @@ lago/
 
 ## Equipo
 
-Adriana González Nespereira · Hugo Deaño Sobrino · Pablo Pérez Domínguez · Emma Suárez Galiñanes
+Adriana González Nespereira, Hugo Deaño Sobrino, Pablo Pérez Domínguez y Emma Suárez Galiñanes
