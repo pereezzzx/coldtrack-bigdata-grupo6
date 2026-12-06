@@ -20,12 +20,12 @@ pip install -r requirements.txt
 
 ```bash
 python generar_datos.py     # ~20 s: crea ./datos (~210 MB) con semilla 2026
-python prototipo.py         # ~3 s: borra ./lago, lo construye y responde a P1-P5
+python prototipo.py         # ~6 s: borra ./lago, lo construye y responde a P1-P5
 ```
 
-En Windows, `EJECUTAR.bat` hace todo con un doble clic (instala los paquetes, genera los datos si no existen y ejecuta el prototipo).
+También se puede abrir `prototipo.py` en IDLE y ejecutarlo con F5 (después de `generar_datos.py`).
 
-`prototipo.py` imprime cada paso con sus filas y tiempos y deja la misma salida en `salida_prototipo.txt`.
+`prototipo.py` imprime cada paso con sus filas y tiempos. Funciona con DuckDB 1.4 o posterior (probado con 2.0.0); la extensión `delta` de DuckDB se descarga la primera vez, así que hace falta conexión a internet en esa ejecución.
 Los datos y el lago no se suben al repositorio: se regeneran con los dos comandos anteriores y salen siempre iguales.
 
 ## Qué hay en cada fichero
@@ -33,13 +33,12 @@ Los datos y el lago no se suben al repositorio: se regeneran con los dos comando
 | Fichero | Qué hace |
 |---|---|
 | `generar_datos.py` | Genera los datos sintéticos con semilla fija: 578.000 lecturas de sensores (100 dispositivos × 24 h), 90 días de operativa (envíos, reservas, facturas), 300.000 eventos de la app y la temperatura exterior de 50 zonas. Incluye suciedad a propósito |
-| `prototipo.py` | Bronze (copia sin tocar con fecha de carga), silver (esquema declarado, 6 reglas de calidad, rechazos con motivo; Delta Lake y Parquet), gold (una tabla por pregunta), catálogo DuckDB y respuesta de P1 a P5 |
-| `sql/01_ddl_neon.sql` | Modelo relacional en 3FN para PostgreSQL (Neon): claves, CHECK, UNIQUE y un disparador que impide reservas solapadas del mismo camión o cámara. Se crea en el esquema personal de cada alumno (`SET search_path TO pablo_perez;`, cámbialo por el tuyo) |
+| `prototipo.py` | Bronze (copia sin tocar con fecha de carga), silver (esquema declarado, reglas de calidad R0 a R5, rechazos con motivo; Delta Lake y Parquet), gold (una tabla por pregunta), catálogo DuckDB y respuesta a P1-P5 |
+| `sql/01_ddl_neon.sql` | Modelo relacional en 3FN para PostgreSQL (Neon): claves, CHECK y UNIQUE. La regla de no solapar reservas del mismo camión o cámara se comprueba con la auditoría de `sql/03_consultas_neon.sql`. Se crea en el esquema personal de cada alumno (`SET search_path TO pablo_perez;`, cámbialo por el tuyo) |
 | `sql/generar_carga_neon.py` | Convierte la operativa generada en `sql/02_carga_neon.sql` (INSERT por lotes) |
-| `sql/03_consultas_neon.sql` | Las dos consultas de la sección 2.4 (P1 y P2) y la prueba de la regla de no solapamiento |
-| `mongo/generar_mongo.py` | Prepara los documentos para Atlas: lecturas recientes en buckets de 15 min y eventos de la app |
-| `mongo/coldtrack_mongo.js` | Validador `$jsonSchema`, dos pipelines de agregación (P5 y P4) e índice con `explain`. Se ejecuta por bloques en mongosh tras importar los JSON de `mongo/` en la base `coldtrack` |
-| `EJECUTAR.bat` / `ejecutar_todo.py` | Atajos para ejecutar todo en Windows o desde IDLE |
+| `sql/03_consultas_neon.sql` | Las dos consultas de la sección 2.4 (P1 y P2) y la auditoría de la regla de no solapamiento, con su prueba |
+| `mongo/generar_mongo.py` | Prepara los documentos para Atlas: lecturas recientes en buckets de 15 min (con la subida de temperatura ya calculada en cada lectura) y eventos de la app |
+| `mongo/coldtrack_mongo.js` | Validador `$jsonSchema`, dos pipelines de agregación (P5 y P4) e índice con `explain`. Se ejecuta por bloques, de uno en uno, en la consola mongosh de Compass tras importar los JSON de `mongo/` en la base `coldtrack` |
 
 ## Estructura del lago
 
